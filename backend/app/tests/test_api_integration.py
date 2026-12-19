@@ -242,3 +242,28 @@ def test_dashboard_calendar_analytics_and_404(client):
     assert len(analytics.json()["applicant_stats"]) >= 1
 
     assert client.get("/api/v1/ipos/nonexistent-ipo-slug").status_code == 404
+
+
+def test_cors_allows_deployed_frontend_and_blocks_unknown_origin(client):
+    allowed_origin = "https://ipo-tracker-pro2.ab6869shek.workers.dev"
+    preflight = client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": allowed_origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == allowed_origin
+
+    blocked = client.options(
+        "/api/v1/auth/login",
+        headers={
+            "Origin": "https://evil.example.com",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert blocked.status_code == 400
+    assert "access-control-allow-origin" not in blocked.headers

@@ -30,7 +30,11 @@ class Settings(BaseSettings):
     FIELD_ENCRYPTION_KEY: str = ""
 
     # CORS
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
+    CORS_ORIGINS: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:3000,http://127.0.0.1:3000,"
+        "https://ipo-tracker-pro2.ab6869shek.workers.dev"
+    )
 
     # Rate Limiting
     RATE_LIMIT_REQUESTS_PER_MINUTE: int = 180
@@ -93,7 +97,18 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins_list(self) -> List[str]:
-        origins = [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        origins: List[str] = []
+        for raw in self.CORS_ORIGINS.split(","):
+            origin = raw.strip().strip('"').strip("'").rstrip("/")
+            if not origin or origin == "*":
+                continue
+            if not origin.startswith(("http://", "https://")):
+                origin = f"https://{origin}"
+            if origin not in origins:
+                origins.append(origin)
+        for default_origin in ("https://ipo-tracker-pro2.ab6869shek.workers.dev",):
+            if default_origin not in origins:
+                origins.append(default_origin)
         return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     @property
