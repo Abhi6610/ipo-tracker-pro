@@ -58,6 +58,38 @@ export function formatDateTimeIST(value: string | null | undefined): string {
   }).format(dt) + " IST";
 }
 
+export function formatDateShortIST(value: string | null | undefined): string {
+  if (!value) return "TBA";
+  const dt = new Date(value.length === 10 ? `${value}T00:00:00+05:30` : value);
+  if (Number.isNaN(dt.getTime())) return value;
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+  }).format(dt);
+}
+
+export function formatRelativeTime(value: string | null | undefined): string {
+  if (!value) return "Never";
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return "—";
+  const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+  if (diffSec < 45) return "just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  return `${diffDays}d ago`;
+}
+
+export function formatSharesIndian(value: number | null | undefined): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return "—";
+  if (value >= 1_00_00_000) return `${(value / 1_00_00_000).toFixed(2)} Cr`;
+  if (value >= 1_00_000) return `${(value / 1_00_000).toFixed(2)} L`;
+  return new Intl.NumberFormat("en-IN").format(value);
+}
+
 export function humanizeStatus(status: string | null | undefined): string {
   if (!status) return "—";
   return status

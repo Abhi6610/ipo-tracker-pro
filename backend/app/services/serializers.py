@@ -39,7 +39,7 @@ def serialize_user(user: User) -> dict:
 
 
 def serialize_ipo_summary(ipo: IPO, watchlisted_ids: Optional[Set[str]] = None) -> dict:
-    gmp = calc_gmp_metrics(ipo.price_band_max, ipo.current_gmp, ipo.previous_gmp)
+    gmp = calc_gmp_metrics(ipo.price_band_max, ipo.current_gmp, ipo.previous_gmp, ipo.lot_size)
     listing_gain = calc_listing_gain_pct(ipo.issue_price or ipo.price_band_max, ipo.listing_price)
     return {
         "id": ipo.id,
@@ -77,6 +77,7 @@ def serialize_ipo_summary(ipo: IPO, watchlisted_ids: Optional[Set[str]] = None) 
         "gmp_change": gmp["gmp_change"],
         "gmp_percent": gmp["gmp_percent"],
         "estimated_listing_price": gmp["estimated_listing_price"],
+        "estimated_lot_profit": gmp["estimated_lot_profit"],
         "gmp_source": ipo.gmp_source,
         "gmp_updated_at": ipo.gmp_updated_at,
         "total_subscription": ipo.total_subscription,

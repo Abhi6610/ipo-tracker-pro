@@ -17,7 +17,7 @@ from app.models.entities import (
 )
 from app.services.calculation_service import calc_listing_gain_pct, calc_transaction_pnl
 from app.services.serializers import serialize_application, serialize_ipo_summary
-from app.services.sync_service import get_data_status_summary
+from app.services.sync_service import get_data_status_summary, sync_provider
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -165,3 +165,17 @@ def market_status():
 @router.get("/data-status")
 def data_status(db: Session = Depends(get_db)):
     return get_data_status_summary(db)
+
+
+@router.post("/sync")
+def trigger_public_sync(db: Session = Depends(get_db)):
+    """Rate-limited on-demand live sync (60s upstream cooldown) for all users."""
+    log = sync_provider(db, "ipoalerts", force=False, min_cooldown_seconds=60.0)
+    return {
+        "status": log.status,
+        "provider_key": log.provider_key,
+        "records_processed": log.records_processed,
+        "message": log.message,
+        "completed_at": log.completed_at,
+        "data_status": get_data_status_summary(db),
+    }

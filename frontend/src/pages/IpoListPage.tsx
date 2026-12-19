@@ -6,6 +6,7 @@ import { IpoCard } from "@/components/ipo/IpoCard";
 import { Input, Select } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/EmptyState";
+import { LiveSyncBanner } from "@/components/common/LiveSyncBanner";
 import { Button } from "@/components/ui/button";
 
 interface IpoListPageProps {
@@ -36,6 +37,13 @@ export const IpoListPage: React.FC<IpoListPageProps> = ({ defaultStatus, title, 
   const { data: ipos = [], isLoading } = useQuery({
     queryKey: ["ipos", params],
     queryFn: () => endpoints.listIpos(params),
+    refetchInterval: 60_000,
+  });
+
+  const { data: dataStatus } = useQuery({
+    queryKey: ["data-status"],
+    queryFn: endpoints.dataStatus,
+    refetchInterval: 60_000,
   });
 
   const watchlistMut = useMutation({
@@ -49,6 +57,8 @@ export const IpoListPage: React.FC<IpoListPageProps> = ({ defaultStatus, title, 
         <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">{title}</h1>
         <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
       </div>
+
+      <LiveSyncBanner dataStatus={dataStatus} compact />
 
       {/* Filters */}
       <Card className="p-4">

@@ -7,7 +7,12 @@ function deriveWsUrl(): string {
   return `${wsBase}/ws`;
 }
 
-export function connectLiveStream(onMessage: WSHandler): () => void {
+export type WSStatus = "connected" | "reconnecting";
+
+export function connectLiveStream(
+  onMessage: WSHandler,
+  onStatusChange?: (status: WSStatus) => void
+): () => void {
   const WS_URL = deriveWsUrl();
   let ws: WebSocket | null = null;
   let closed = false;
@@ -21,6 +26,7 @@ export function connectLiveStream(onMessage: WSHandler): () => void {
       ws = new WebSocket(WS_URL);
       ws.onopen = () => {
         retryDelay = 3000;
+        onStatusChange?.("connected");
         pingTimer = window.setInterval(() => {
           if (ws?.readyState === WebSocket.OPEN) ws.send("ping");
         }, 30000);
@@ -38,6 +44,7 @@ export function connectLiveStream(onMessage: WSHandler): () => void {
       ws.onclose = () => {
         if (pingTimer) window.clearInterval(pingTimer);
         if (!closed) {
+          onStatusChange?.("reconnecting");
           reconnectTimer = window.setTimeout(connect, retryDelay);
           retryDelay = Math.min(retryDelay * 1.5, 45000);
         }
@@ -47,6 +54,7 @@ export function connectLiveStream(onMessage: WSHandler): () => void {
       };
     } catch {
       if (!closed) {
+        onStatusChange?.("reconnecting");
         reconnectTimer = window.setTimeout(connect, retryDelay);
       }
     }

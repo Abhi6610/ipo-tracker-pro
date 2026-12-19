@@ -18,15 +18,20 @@ def test_min_investment_and_application_amount():
 
 
 def test_gmp_metrics_positive_negative_unchanged():
-    pos = calc_gmp_metrics(500.0, 100.0, 80.0)
+    pos = calc_gmp_metrics(500.0, 100.0, 80.0, lot_size=35)
     assert pos["gmp_change"] == 20.0
     assert pos["estimated_listing_price"] == 600.0
     assert pos["gmp_percent"] == 20.0
+    assert pos["estimated_lot_profit"] == 3500.0
     assert pos["direction"] == "positive"
 
-    neg = calc_gmp_metrics(500.0, -25.0, -10.0)
+    no_lot = calc_gmp_metrics(500.0, 100.0, 80.0)
+    assert no_lot["estimated_lot_profit"] is None
+
+    neg = calc_gmp_metrics(500.0, -25.0, -10.0, lot_size=40)
     assert neg["gmp_change"] == -15.0
     assert neg["estimated_listing_price"] == 475.0
+    assert neg["estimated_lot_profit"] == -1000.0
     assert neg["direction"] == "negative"
 
     flat = calc_gmp_metrics(500.0, 40.0, 40.0)

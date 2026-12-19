@@ -113,6 +113,7 @@ export interface IPOSummary {
   gmp_change?: number | null;
   gmp_percent?: number | null;
   estimated_listing_price?: number | null;
+  estimated_lot_profit?: number | null;
   gmp_source?: string | null;
   gmp_updated_at?: string | null;
   total_subscription?: number | null;

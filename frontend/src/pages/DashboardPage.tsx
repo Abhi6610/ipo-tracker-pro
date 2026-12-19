@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,13 +14,13 @@ import {
   Wallet,
 } from "lucide-react";
 import { endpoints } from "@/services/endpoints";
-import { connectLiveStream } from "@/services/ws";
+import { LiveSyncBanner } from "@/components/common/LiveSyncBanner";
 import { StatCard } from "@/components/common/StatCard";
 import { StatusBadge, GmpValueChip } from "@/components/common/StatusBadge";
 import { IpoCard } from "@/components/ipo/IpoCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { SubscriptionCategoryBarChart } from "@/charts/SubscriptionBarChart";
-import { formatDateIST, formatDateTimeIST, formatINR, formatPct, formatSignedINR } from "@/utils/format";
+import { formatDateIST, formatDateTimeIST, formatINR, formatPct, formatRelativeTime, formatSignedINR } from "@/utils/format";
 
 export const DashboardPage: React.FC = () => {
   const qc = useQueryClient();
@@ -28,21 +28,13 @@ export const DashboardPage: React.FC = () => {
   const { data, isLoading, error } = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: endpoints.dashboardSummary,
+    refetchInterval: 60_000,
   });
 
   const watchlistMut = useMutation({
     mutationFn: (ipoId: string) => endpoints.toggleWatchlist(ipoId),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboard-summary"] }),
   });
-
-  // Live WebSocket refresh for GMP & subscription updates
-  useEffect(() => {
-    return connectLiveStream((event) => {
-      if (event === "gmp_updated" || event === "subscription_updated") {
-        qc.invalidateQueries({ queryKey: ["dashboard-summary"] });
-      }
-    });
-  }, [qc]);
 
   if (isLoading) {
     return (
@@ -86,6 +78,9 @@ export const DashboardPage: React.FC = () => {
           </Link>
         </div>
       </div>
+
+      {/* Live Sync Status Bar */}
+      <LiveSyncBanner dataStatus={data.data_status} />
 
       {/* 8 Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -173,11 +168,11 @@ export const DashboardPage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-border text-left text-muted-foreground">
                     <th className="py-2 pr-3 font-medium">IPO</th>
+                    <th className="py-2 px-2 font-medium text-right">Sub</th>
                     <th className="py-2 px-2 font-medium text-right">GMP</th>
-                    <th className="py-2 px-2 font-medium text-right">Prev</th>
-                    <th className="py-2 px-2 font-medium text-right">Chg</th>
                     <th className="py-2 px-2 font-medium text-right">Est. List</th>
-                    <th className="py-2 pl-2 font-medium text-right">Est. Gain</th>
+                    <th className="py-2 px-2 font-medium text-right">Est. Gain</th>
+                    <th className="py-2 pl-2 font-medium text-right">Profit/Lot</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -195,23 +190,24 @@ export const DashboardPage: React.FC = () => {
                           {row.ipo_name}
                         </Link>
                         <p className="text-[10px] text-muted-foreground">
-                          {row.gmp_updated_at ? `Updated: ${formatDateTimeIST(row.gmp_updated_at)}` : "GMP data currently unavailable"}
+                          {row.gmp_updated_at
+                            ? `GMP ${formatRelativeTime(row.gmp_updated_at)} · ${formatDateTimeIST(row.gmp_updated_at)}`
+                            : row.last_synced_at
+                            ? `Synced ${formatRelativeTime(row.last_synced_at)} · GMP unavailable`
+                            : "GMP data currently unavailable"}
                         </p>
+                      </td>
+                      <td className="py-2.5 px-2 text-right font-semibold tabular-nums text-primary">
+                        {row.total_subscription != null ? `${row.total_subscription.toFixed(2)}x` : "—"}
                       </td>
                       <td className="py-2.5 px-2 text-right">
                         <GmpValueChip gmp={row.current_gmp} />
-                      </td>
-                      <td className="py-2.5 px-2 text-right tabular-nums text-muted-foreground">
-                        {row.previous_gmp != null ? `₹${row.previous_gmp.toFixed(0)}` : "—"}
-                      </td>
-                      <td className="py-2.5 px-2 text-right">
-                        <GmpValueChip gmp={row.gmp_change} change={row.gmp_change} />
                       </td>
                       <td className="py-2.5 px-2 text-right font-medium tabular-nums">
                         {row.estimated_listing_price != null ? formatINR(row.estimated_listing_price) : "—"}
                       </td>
                       <td
-                        className={`py-2.5 pl-2 text-right font-semibold tabular-nums ${
+                        className={`py-2.5 px-2 text-right font-semibold tabular-nums ${
                           row.gmp_percent != null && row.gmp_percent > 0
                             ? "text-emerald-600 dark:text-emerald-400"
                             : row.gmp_percent != null && row.gmp_percent < 0
@@ -220,6 +216,9 @@ export const DashboardPage: React.FC = () => {
                         }`}
                       >
                         {row.gmp_percent != null ? formatPct(row.gmp_percent) : "—"}
+                      </td>
+                      <td className="py-2.5 pl-2 text-right font-semibold tabular-nums">
+                        {row.estimated_lot_profit != null ? formatSignedINR(row.estimated_lot_profit) : "—"}
                       </td>
                     </tr>
                   ))}

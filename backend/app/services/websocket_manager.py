@@ -11,6 +11,10 @@ class ConnectionManager:
     def __init__(self) -> None:
         self.active_connections: Set[WebSocket] = set()
         self.user_connections: Dict[str, Set[WebSocket]] = {}
+        self._loop: asyncio.AbstractEventLoop | None = None
+
+    def set_loop(self, loop: asyncio.AbstractEventLoop) -> None:
+        self._loop = loop
 
     async def connect(self, websocket: WebSocket, user_id: str | None = None) -> None:
         await websocket.accept()
@@ -55,7 +59,8 @@ class ConnectionManager:
             loop = asyncio.get_running_loop()
             loop.create_task(self.broadcast(event_type, payload))
         except RuntimeError:
-            pass
+            if self._loop and self._loop.is_running():
+                asyncio.run_coroutine_threadsafe(self.broadcast(event_type, payload), self._loop)
 
 
 ws_manager = ConnectionManager()

@@ -22,6 +22,7 @@ def calc_gmp_metrics(
     price_band_max: Optional[float],
     current_gmp: Optional[float],
     previous_gmp: Optional[float],
+    lot_size: Optional[int] = None,
 ) -> dict:
     if current_gmp is None:
         return {
@@ -29,6 +30,7 @@ def calc_gmp_metrics(
             "gmp_percent": None,
             "estimated_listing_price": None,
             "estimated_listing_gain_pct": None,
+            "estimated_lot_profit": None,
             "direction": "unavailable",
         }
     gmp_change = round(float(current_gmp) - float(previous_gmp), 2) if previous_gmp is not None else None
@@ -42,6 +44,11 @@ def calc_gmp_metrics(
         if price_band_max is not None and price_band_max > 0
         else None
     )
+    estimated_lot_profit = (
+        round(float(current_gmp) * int(lot_size), 2)
+        if lot_size is not None and lot_size > 0
+        else None
+    )
     if gmp_change is None:
         direction = "positive" if current_gmp > 0 else ("negative" if current_gmp < 0 else "unchanged")
     else:
@@ -51,6 +58,7 @@ def calc_gmp_metrics(
         "gmp_percent": gmp_pct,
         "estimated_listing_price": estimated_listing_price,
         "estimated_listing_gain_pct": gmp_pct,
+        "estimated_lot_profit": estimated_lot_profit,
         "direction": direction,
     }
 

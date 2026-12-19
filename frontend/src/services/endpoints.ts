@@ -6,6 +6,7 @@ import type {
   Broker,
   CalendarEvent,
   DashboardSummary,
+  DataStatus,
   DematAccount,
   IPOApplication,
   IPODetail,
@@ -31,7 +32,16 @@ export const endpoints = {
   // Dashboard
   dashboardSummary: () => api.get<DashboardSummary>("/dashboard/summary"),
   marketStatus: () => api.get<DashboardSummary["market_status"]>("/dashboard/market-status"),
-  dataStatus: () => api.get<DashboardSummary["data_status"]>("/dashboard/data-status"),
+  dataStatus: () => api.get<DataStatus>("/dashboard/data-status"),
+  syncNow: () =>
+    api.post<{
+      status: string;
+      provider_key: string;
+      records_processed: number;
+      message: string;
+      completed_at: string;
+      data_status: DataStatus;
+    }>("/dashboard/sync"),
 
   // IPOs
   listIpos: (params: Record<string, string | number | undefined>) => {
@@ -53,14 +63,14 @@ export const endpoints = {
     if (params?.category) qs.set("category", params.category);
     if (params?.watchlist_only) qs.set("watchlist_only", "true");
     const str = qs.toString();
-    return api.get<{ disclaimer: string; gmp_available_count: number; unavailable_message?: string | null; items: IPOSummary[] }>(`/gmp${str ? `?${str}` : ""}`);
+    return api.get<{ disclaimer: string; gmp_available_count: number; unavailable_message?: string | null; data_status?: DataStatus; items: IPOSummary[] }>(`/gmp${str ? `?${str}` : ""}`);
   },
   listSubscriptions: (params?: { status?: string; category?: string }) => {
     const qs = new URLSearchParams();
     if (params?.status) qs.set("status", params.status);
     if (params?.category) qs.set("category", params.category);
     const str = qs.toString();
-    return api.get<{ source_note: string; items: IPOSummary[] }>(`/subscriptions${str ? `?${str}` : ""}`);
+    return api.get<{ source_note: string; data_status?: DataStatus; items: IPOSummary[] }>(`/subscriptions${str ? `?${str}` : ""}`);
   },
   getCalendar: (category?: string) =>
     api.get<{ events: CalendarEvent[] }>(`/calendar${category ? `?category=${category}` : ""}`),

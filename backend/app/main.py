@@ -16,10 +16,19 @@ from app.middleware.rate_limit import RateLimitMiddleware
 from app.middleware.security_headers import SecurityHeadersMiddleware
 import app.models  # noqa: F401 - register all 19 SQLAlchemy models
 from app.services.sync_service import get_data_status_summary, sync_provider
+from app.services.websocket_manager import ws_manager
 
 settings = get_settings()
 configure_logging()
 logger = logging.getLogger(__name__)
+
+
+def _run_scheduled_sync() -> None:
+    db = SessionLocal()
+    try:
+        sync_provider(db, "ipoalerts", force=False)
+    finally:
+        db.close()
 
 
 async def _periodic_sync_loop():
@@ -28,17 +37,14 @@ async def _periodic_sync_loop():
     while True:
         await asyncio.sleep(interval_sec)
         try:
-            db = SessionLocal()
-            try:
-                sync_provider(db, "ipoalerts", force=False)
-            finally:
-                db.close()
+            await asyncio.to_thread(_run_scheduled_sync)
         except Exception as exc:
             logger.warning("Scheduled live sync failed: %s", exc)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    ws_manager.set_loop(asyncio.get_running_loop())
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:

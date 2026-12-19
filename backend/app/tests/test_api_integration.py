@@ -267,3 +267,29 @@ def test_cors_allows_deployed_frontend_and_blocks_unknown_origin(client):
     )
     assert blocked.status_code == 400
     assert "access-control-allow-origin" not in blocked.headers
+
+
+def test_trackers_return_data_status_and_sort_non_null_first(client):
+    gmp_res = client.get("/api/v1/gmp")
+    assert gmp_res.status_code == 200
+    gmp_body = gmp_res.json()
+    assert "data_status" in gmp_body
+    gmp_vals = [item["current_gmp"] for item in gmp_body["items"]]
+    seen_none = False
+    for v in gmp_vals:
+        if v is None:
+            seen_none = True
+        else:
+            assert not seen_none, "Non-null GMP items must appear before null GMP items"
+
+    sub_res = client.get("/api/v1/subscriptions")
+    assert sub_res.status_code == 200
+    sub_body = sub_res.json()
+    assert "data_status" in sub_body
+    sub_vals = [item["total_subscription"] for item in sub_body["items"]]
+    seen_none = False
+    for v in sub_vals:
+        if v is None:
+            seen_none = True
+        else:
+            assert not seen_none, "Non-null subscription items must appear before null items"

@@ -259,20 +259,27 @@ def _upsert_real_ipo(db: Session, rec: dict, now: datetime) -> Tuple[Optional[IP
     return ipo, "created" if is_new else "updated"
 
 
-def sync_provider(db: Session, provider_key: str, force: bool = False) -> SyncLog:
+def sync_provider(
+    db: Session,
+    provider_key: str,
+    force: bool = False,
+    min_cooldown_seconds: Optional[float] = None,
+) -> SyncLog:
     settings = get_settings()
     now = datetime.now(timezone.utc)
     now_epoch = time.monotonic()
 
     ds = db.query(DataSource).filter(DataSource.provider_key == provider_key).first()
     last_t = _last_sync_epoch.get(provider_key, 0.0)
-    if not force and (now_epoch - last_t) < settings.SYNC_CACHE_TTL_SECONDS:
+    ttl = float(settings.SYNC_CACHE_TTL_SECONDS) if min_cooldown_seconds is None else max(0.0, float(min_cooldown_seconds))
+    if not force and last_t > 0 and (now_epoch - last_t) < ttl:
+        retry_after = int(max(1, ttl - (now_epoch - last_t)))
         log = SyncLog(
             data_source_id=ds.id if ds else None,
             provider_key=provider_key,
             status="SKIPPED",
             records_processed=0,
-            message=f"Cache fresh (TTL {settings.SYNC_CACHE_TTL_SECONDS}s). Skipped redundant upstream request.",
+            message=f"Data is already fresh (next upstream sync allowed in {retry_after}s).",
             started_at=now,
             completed_at=now,
         )

@@ -8,8 +8,11 @@ from app.api.deps import get_optional_user
 from app.database.session import get_db
 from app.models.entities import IPO, IPOWatchlist, User
 from app.services.serializers import serialize_ipo_summary
+from app.services.sync_service import get_data_status_summary
 
 router = APIRouter(tags=["GMP & Subscription Trackers"])
+
+_STATUS_SORT_ORDER = {"ONGOING": 0, "UPCOMING": 1, "CLOSED": 2, "LISTED": 3}
 
 
 @router.get("/gmp")
@@ -36,11 +39,21 @@ def list_gmp_tracker(
             return {
                 "disclaimer": "Grey Market Premium (GMP) is unofficial, unregulated, and speculative. It does not guarantee listing price or actual market performance.",
                 "gmp_available_count": 0,
+                "data_status": get_data_status_summary(db),
                 "items": [],
             }
         q = q.filter(IPO.id.in_(list(watchlisted)))
 
-    ipos = q.order_by(desc(IPO.current_gmp), desc(IPO.open_date)).all()
+    ipos = q.order_by(desc(IPO.current_gmp).nullslast(), desc(IPO.open_date).nullslast()).all()
+    # Keep live GMP rows first, then order remaining IPOs by actionability: ONGOING -> UPCOMING -> CLOSED -> LISTED
+    ipos.sort(
+        key=lambda x: (
+            0 if x.current_gmp is not None else 1,
+            -(x.current_gmp if x.current_gmp is not None else 0.0),
+            _STATUS_SORT_ORDER.get(x.status, 9),
+            -(x.open_date.toordinal() if x.open_date else 0),
+        )
+    )
     items = []
     available = 0
     for ipo in ipos:
@@ -68,6 +81,7 @@ def list_gmp_tracker(
             if available == 0
             else None
         ),
+        "data_status": get_data_status_summary(db),
         "items": items,
     }
 
@@ -91,7 +105,15 @@ def list_subscription_tracker(
     if category:
         q = q.filter(IPO.category == category)
 
-    ipos = q.order_by(desc(IPO.total_subscription), desc(IPO.open_date)).all()
+    ipos = q.order_by(desc(IPO.total_subscription).nullslast(), desc(IPO.open_date).nullslast()).all()
+    ipos.sort(
+        key=lambda x: (
+            0 if x.total_subscription is not None else 1,
+            -(x.total_subscription if x.total_subscription is not None else 0.0),
+            _STATUS_SORT_ORDER.get(x.status, 9),
+            -(x.open_date.toordinal() if x.open_date else 0),
+        )
+    )
     items = []
     for ipo in ipos:
         summary = serialize_ipo_summary(ipo, watchlisted)
@@ -114,6 +136,7 @@ def list_subscription_tracker(
 
     return {
         "source_note": "Total subscription sourced from exchange public-issue feed via IPOAlerts.in (delayed). Category-wise RII/NII/QIB breakdowns appear when provided by an authorized exchange feed (NSE_API_KEY) or manual verified Admin entry.",
+        "data_status": get_data_status_summary(db),
         "items": items,
     }
 
