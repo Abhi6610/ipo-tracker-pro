@@ -1,0 +1,68 @@
+# Render Blueprint - FREE Tier Only (₹0/month)
+# Connects to external Neon Free PostgreSQL (do NOT use Render temporary free Postgres).
+services:
+  - type: web
+    name: ipo-tracker-pro-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: DATA_PROVIDER_MODE
+        value: live
+      - key: SYNC_ENABLED
+        value: "true"
+      - key: SYNC_INTERVAL_MINUTES
+        value: "30"
+      - key: SYNC_CACHE_TTL_SECONDS
+        value: "300"
+      - key: JWT_ALGORITHM
+        value: HS256
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DEFAULT_ADMIN_EMAIL
+        sync: false
+      - key: DEFAULT_ADMIN_PASSWORD
+        sync: false
+      - key: IPOALERTS_API_KEY
+        sync: false
+      - key: IPOALERTS_ENABLE_GMP
+        value: "false"
+      - key: UPSTOX_ACCESS_TOKEN
+        sync: false
+      - key: DALALOS_API_KEY
+        sync: false
+      - key: NSE_API_BASE_URL
+        sync: false
+      - key: NSE_API_KEY
+        sync: false
+      - key: AUTHORIZED_FINANCIALS_API_URL
+        sync: false
+      - key: AUTHORIZED_FINANCIALS_API_KEY
+        sync: false
+      - key: AUTHORIZED_MARKET_DATA_API_URL
+        sync: false
+      - key: AUTHORIZED_MARKET_DATA_API_KEY
+        sync: false
+      - key: REGISTRAR_STATUS_API_URL
+        sync: false
+      - key: REGISTRAR_STATUS_API_KEY
+        sync: false
